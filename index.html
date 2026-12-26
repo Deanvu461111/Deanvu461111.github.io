@@ -1146,6 +1146,13 @@ table.tbl {
   color: #8a6508;
   margin-top: 2px;
 }
+.tuoi-tot { color: var(--good-ink); }
+.tuoi-xau { color: var(--bad-ink); font-weight: 600; }
+.xn-ngan {
+  height: 1px;
+  background: var(--line);
+  margin: 16px 0;
+}
 
 </style>
 </head>
@@ -2556,7 +2563,99 @@ table.tbl {
     };
   }
 
-  root.XongNha = { tra: tra, canChi: canChi, canCua: canCua, chiCua: chiCua,
+
+  var LUC_PHA = { 'Tý':'Dậu','Dậu':'Tý','Sửu':'Thìn','Thìn':'Sửu','Dần':'Hợi','Hợi':'Dần',
+                  'Mão':'Ngọ','Ngọ':'Mão','Tỵ':'Thân','Thân':'Tỵ','Mùi':'Tuất','Tuất':'Mùi' };
+
+  var Y_NGHIA_THAN = {
+    'Thực thần':  'sao con cái, phúc khí, gia đạo êm ấm',
+    'Thương quan': 'sao tài hoa, khéo léo, nhưng hay sinh lời ra tiếng vào',
+    'Chính tài':  'sao tiền bạc chính đáng, làm ăn buôn bán',
+    'Thiên tài':  'sao tiền bạc bất ngờ, lộc trời cho',
+    'Chính quan': 'sao chức vụ, công danh, uy tín',
+    'Thất sát':   'sao quyền uy nhưng cũng chủ áp lực, va chạm',
+    'Chính ấn':   'sao ấn tín, học hành, bằng cấp, quý nhân nâng đỡ',
+    'Thiên ấn':   'sao học thuật, tâm linh, nhưng hơi cô quạnh',
+    'Tỷ kiên':    'sao ngang vai, anh em bạn bè, chủ chia sẻ',
+    'Kiếp tài':   'sao ngang vai nhưng chủ hao tán tiền của'
+  };
+  var THAN_TOT = ['Thực thần','Chính ấn','Chính quan','Chính tài','Thiên tài'];
+
+  /* Kiểm tra một tuổi cụ thể có hợp với gia chủ không */
+  function kiemTra(namSinhChu, namSinhKhach, namXong) {
+    var canChu = canCua(namSinhChu), chiChu = chiCua(namSinhChu);
+    var canK = canCua(namSinhKhach), chiK = chiCua(namSinhKhach);
+    var chiNam = chiCua(namXong);
+    var tt = thapThan(canChu, canK);
+    var hopNam = nhomHopVoiNam(chiNam);
+    var hinhChu = hinhVoi(chiChu);
+
+    var tot = [], xau = [], luuY = [];
+
+    /* --- quan hệ chi với gia chủ --- */
+    var cungTamHop = false;
+    TAM_HOP.forEach(function (bo) {
+      if (bo.indexOf(chiChu) >= 0 && bo.indexOf(chiK) >= 0 && chiK !== chiChu) cungTamHop = true;
+    });
+    if (cungTamHop) tot.push('tuổi ' + chiK + ' tam hợp với tuổi ' + chiChu + ' của gia chủ');
+    if (LUC_HOP[chiChu] === chiK) tot.push('tuổi ' + chiK + ' lục hợp với tuổi ' + chiChu + ' của gia chủ');
+    if (chiK === chiChu) luuY.push('cùng tuổi với gia chủ');
+
+    if (LUC_XUNG[chiChu] === chiK) xau.push('tuổi ' + chiK + ' xung với tuổi ' + chiChu + ' của gia chủ');
+    if (hinhChu.indexOf(chiK) >= 0) xau.push(chiK === chiChu
+        ? 'tuổi ' + chiK + ' tự hình' : 'tuổi ' + chiK + ' hình với tuổi ' + chiChu + ' của gia chủ');
+    if (LUC_HAI[chiChu] === chiK) xau.push('tuổi ' + chiK + ' hại với tuổi ' + chiChu + ' của gia chủ');
+    if (LUC_PHA[chiChu] === chiK) luuY.push('tuổi ' + chiK + ' phá với tuổi ' + chiChu + ' của gia chủ, mức nhẹ');
+
+    /* --- quan hệ chi với năm xông nhà --- */
+    var hopVoiNam = (hopNam.indexOf(chiK) >= 0);
+    if (hopVoiNam) {
+      tot.push(chiK === chiNam ? 'cùng chi với năm ' + chiNam
+             : (LUC_HOP[chiNam] === chiK ? 'lục hợp với năm ' + chiNam : 'tam hợp với năm ' + chiNam));
+    } else if (LUC_XUNG[chiNam] === chiK) {
+      xau.push('tuổi ' + chiK + ' xung với năm ' + chiNam);
+    } else {
+      luuY.push('tuổi ' + chiK + ' không hợp cũng không xung với năm ' + chiNam);
+    }
+
+    /* --- can: thập thần --- */
+    var thanTot = (THAN_TOT.indexOf(tt) >= 0);
+    var moTaThan = 'Can ' + canK + ' là ' + tt + ' của gia chủ, ' + (Y_NGHIA_THAN[tt] || '');
+    if (thanTot) tot.push('can mang ' + tt + ', là sao tốt');
+    else if (tt === 'Kiếp tài') xau.push('can mang Kiếp tài, chủ hao tán tiền của');
+    else luuY.push('can mang ' + tt + ', không phải sao xấu nhưng cũng không phải sao cầu được');
+
+    /* --- lộc, quý nhân, tam tai --- */
+    if (LOC[canChu] === chiK) tot.push('gặp Lộc của gia chủ');
+    if ((QUY_NHAN[canChu] || []).indexOf(chiK) >= 0) tot.push('là Quý nhân của gia chủ');
+    if (chiTamTai(namXong).indexOf(chiK) >= 0) luuY.push('bản thân người này đang trong năm tam tai');
+
+    /* --- kết luận --- */
+    var mucDo, ketLuan;
+    if (xau.length) {
+      mucDo = 'xau';
+      ketLuan = 'Nên tránh mời tuổi này xông nhà.';
+    } else if (tot.length >= 3) {
+      mucDo = 'rattot';
+      ketLuan = 'Rất hợp, mời xông nhà được.';
+    } else if (tot.length >= 1) {
+      mucDo = 'tot';
+      ketLuan = 'Hợp, mời xông nhà được.';
+    } else {
+      mucDo = 'binh';
+      ketLuan = 'Bình thường, không xấu nhưng cũng không nổi bật.';
+    }
+
+    return {
+      canChiChu: canChu + ' ' + chiChu, canChiKhach: canK + ' ' + chiK,
+      tuoiKhach: namXong - namSinhKhach + 1,
+      than: tt, moTaThan: moTaThan, thanTot: thanTot,
+      tot: tot, xau: xau, luuY: luuY, mucDo: mucDo, ketLuan: ketLuan,
+      canChiNam: canChi(namXong), chiNam: chiNam
+    };
+  }
+
+  root.XongNha = { tra: tra, kiemTra: kiemTra, canChi: canChi, canCua: canCua, chiCua: chiCua,
                    thapThan: thapThan, MUC_CAU: MUC_CAU, nhomHopVoiNam: nhomHopVoiNam };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
@@ -2582,6 +2681,8 @@ table.tbl {
 
     var oNam = el('input', { id: 'xn-ns', type: 'number', min: '1930', max: '2030',
                              step: '1', placeholder: 'VD: 1979', inputmode: 'numeric' });
+    var oKhach = el('input', { id: 'xn-nk', type: 'number', min: '1930', max: '2030',
+                               step: '1', placeholder: 'Để trống nếu chưa có', inputmode: 'numeric' });
     var oNamXong = el('select', { id: 'xn-nx' });
     for (var y = 2027; y <= 2040; y++) {
       oNamXong.appendChild(el('option', { value: String(y),
@@ -2596,10 +2697,11 @@ table.tbl {
 
     var sec = el('section', { id: 'xong-nha', className: 'card tab-panel' }, [
       el('h2', { className: 'card-title', text: 'Xem tuổi xông nhà' }),
-      el('p', { className: 'muted', text: 'Nhập năm sinh của gia chủ, phần mềm chọn ra những tuổi hợp để mời xông đất đầu năm, chia theo bốn điều mong cầu, kèm lý do từng tuổi và danh sách tuổi nên tránh.' }),
+      el('p', { className: 'muted', text: 'Nhập năm sinh của gia chủ, phần mềm chọn ra những tuổi hợp để mời xông đất đầu năm, chia theo bốn điều mong cầu, kèm lý do từng tuổi và danh sách tuổi nên tránh. Nếu đã có người định mời, nhập thêm năm sinh của người đó để xem riêng tuổi ấy có hợp không.' }),
       el('div', { className: 'lookup' }, [
         el('div', { className: 'lookup-row' }, [
           truong('Năm sinh gia chủ (dương lịch)', oNam),
+          truong('Năm sinh người đến xông nhà', oKhach),
           truong('Xông nhà năm', oNamXong)
         ]),
         btn
@@ -2624,6 +2726,44 @@ table.tbl {
       var ns = parseInt(oNam.value, 10), nx = parseInt(oNamXong.value, 10);
       if (!ns) { kq.appendChild(el('p', { className: 'err', text: 'Xin nhập năm sinh của gia chủ.' })); return; }
       if (ns < 1930 || ns > 2030) { kq.appendChild(el('p', { className: 'err', text: 'Năm sinh phải trong khoảng 1930 đến 2030.' })); return; }
+      /* ---- kiểm tra riêng một tuổi cụ thể, nếu có nhập ---- */
+      var nk = parseInt(oKhach.value, 10);
+      if (oKhach.value && (!nk || nk < 1930 || nk > 2030)) {
+        kq.appendChild(el('p', { className: 'err', text: 'Năm sinh người xông nhà phải trong khoảng 1930 đến 2030.' }));
+        return;
+      }
+      if (nk) {
+        var k = window.XongNha.kiemTra(ns, nk, nx);
+        var mau = (k.mucDo === 'xau') ? 'bad' : (k.mucDo === 'binh' ? 'warn' : 'good');
+        var itK = el('div', { className: 'kq-item ' + mau });
+        itK.appendChild(el('div', { className: 'kq-labelbox' },
+          [el('span', { className: 'kq-label', text: 'Người xông nhà' })]));
+        itK.appendChild(el('span', { className: 'kq-val',
+          text: k.canChiKhach + ' (' + nk + ') — ' + k.ketLuan }));
+        var ulK = el('ul', { className: 'tuoi-list' });
+        k.tot.forEach(function (t) {
+          ulK.appendChild(el('li', { className: 'tuoi-item' },
+            [el('span', { className: 'tuoi-mo tuoi-tot', text: 'Tốt: ' + t + '.' })]));
+        });
+        k.xau.forEach(function (t) {
+          ulK.appendChild(el('li', { className: 'tuoi-item' },
+            [el('span', { className: 'tuoi-mo tuoi-xau', text: 'Xấu: ' + t + '.' })]));
+        });
+        k.luuY.forEach(function (t) {
+          ulK.appendChild(el('li', { className: 'tuoi-item' },
+            [el('span', { className: 'tuoi-luuy', text: 'Lưu ý: ' + t + '.' })]));
+        });
+        ulK.appendChild(el('li', { className: 'tuoi-item' },
+          [el('span', { className: 'tuoi-mo', text: k.moTaThan + '.' })]));
+        itK.appendChild(ulK);
+        kq.appendChild(el('div', { className: 'kq-head',
+          text: 'Xem riêng người sinh năm ' + nk + ' (' + k.canChiKhach + '), ' +
+                k.tuoiKhach + ' tuổi mụ, xông nhà cho gia chủ ' + k.canChiChu +
+                ' năm ' + k.canChiNam }));
+        kq.appendChild(itK);
+        kq.appendChild(el('div', { className: 'xn-ngan' }));
+      }
+
       var r = window.XongNha.tra(ns, nx);
 
       kq.appendChild(el('div', { className: 'kq-head',
@@ -2690,7 +2830,9 @@ table.tbl {
         text: 'Cách chọn: can của người xông đất xét theo thập thần so với can gia chủ, chi phải tam hợp hoặc lục hợp với chi của năm, rồi loại các tuổi xung, hình, hại với tuổi gia chủ. Ngoài tuổi tác, dân gian còn trọng người hiền lành, gia đạo êm ấm, làm ăn thuận, trong năm không có tang chế. Kết quả mang tính tham khảo theo tín ngưỡng dân gian.' }));
     }
     btn.addEventListener('click', xem);
-    oNam.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); xem(); } });
+    [oNam, oKhach].forEach(function (o) {
+      o.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); xem(); } });
+    });
 
     wrap.appendChild(sec);
 
